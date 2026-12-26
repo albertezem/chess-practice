@@ -3,6 +3,7 @@
 
 let chess_data = null; // See loadSettings for value of chess_data
 let pgn_games = []; // Array to store loaded PGN games
+const NUM_LEVELS = 20; // Difficulty steps in "start easy, get harder" mode
 
 
 // -----------------------------------------------------------
@@ -109,7 +110,16 @@ async function getWeights() {
 function getRandomPosNumber(game_weights, white) {
     // Filter entries based on the boolean 'white'
     // white => pick even 'ply', false => pick odd 'ply'
-    const filtered = game_weights.filter(entry => white ? (entry.ply % 2 === 0) : (entry.ply % 2 !== 0));
+    let filtered = game_weights.filter(entry => white ? (entry.ply % 2 === 0) : (entry.ply % 2 !== 0));
+
+    // In progressive mode, only use the slice of positions for the current level.
+    // complexity = number of pieces + number of legal moves for both sides
+    if (chess_data.progressive) {
+	filtered.sort((a, b) => a.complexity - b.complexity);
+	const size = filtered.length / NUM_LEVELS;
+	filtered = filtered.slice(Math.floor((chess_data.level - 1) * size),
+				  Math.floor(chess_data.level * size));
+    }
 
     // Check if there are any entries after filtering
     if (filtered.length === 0) {
@@ -209,6 +219,13 @@ function incrementScore() {
 function resetScore() {
     chess_data.score = 0;
     document.getElementById('score').textContent = `Score: ${chess_data.score}`;
+}
+
+// Set the difficulty level, which is only shown in progressive mode
+function setLevel(level) {
+    chess_data.level = Math.min(level, NUM_LEVELS);
+    document.getElementById('level').textContent =
+	chess_data.progressive ? `Level: ${chess_data.level} of ${NUM_LEVELS}` : '';
 }
 
 // Start the timer count down
@@ -405,6 +422,7 @@ function loadNewPuzzle() {
 
 function startNewGame() {
     resetScore();
+    setLevel(1);
     loadNewPuzzle();
     startTimer();
 }
@@ -437,6 +455,7 @@ function submitAnswers(event) {
     
     const all_correct = Object.values(chess_data.is_correct).reduce((acc, cur) => acc && cur, true);
     if (all_correct) {
+	setLevel(chess_data.level + 1);
 	loadNewPuzzle();
     }
 }
@@ -466,6 +485,10 @@ window.onclick = function(event) {
 }
 
 async function saveSettings() {
+    // Progressive difficulty
+    chess_data.progressive = document.getElementById('progressive').checked;
+    localStorage.setItem('progressive', chess_data.progressive); // Save preference
+
     // Player to move
     const selectedToMove = document.querySelector('input[name="playerToMove"]:checked');
     localStorage.setItem('selectedToMove', selectedToMove.value); // Save preference
@@ -521,12 +544,18 @@ async function loadSettings() {
         defaultTimeRemaining: 180, // default to 3 min
         timeRemaining: 999, // current time left on clock
         score: 0,
+        progressive: false, // whether to start easy and get harder
+        level: 1, // current difficulty level in progressive mode
         is_correct: null, // stores which counts are correct
         games: null, // Array of PGN games
         board: null, // The board object
         questionTypes: null, // Array of questions, as strings, to ask the user
         plyAhead: 0  // Number of half-moves ahead to visualize
     };
+
+    // Progressive difficulty
+    chess_data.progressive = localStorage.getItem('progressive') === 'true';
+    document.getElementById('progressive').checked = chess_data.progressive;
 
     // Timer
     chess_data.showTimer = localStorage.getItem('showTimer') === 'false' ? false : true;

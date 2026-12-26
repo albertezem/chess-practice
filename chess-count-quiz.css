@@ -25,6 +25,10 @@
     font-size: 2em;
 }
 
+#level:empty {
+    display: none;
+}
+
 form#chessCountForm label { 
     display: block; /* Makes labels take their own line for better readability */
 }

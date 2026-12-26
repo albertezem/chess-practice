@@ -26,6 +26,11 @@
         <h2>Settings</h2>
         <form id="settingsForm">
           <!-- Settings options here -->
+          <div>
+            <label><input type="checkbox" id="progressive">Start easy, get harder</label>
+          </div>
+          <br>
+
 	  <div>
 	    Player to move:
 	    <label><input type="radio" name="playerToMove" value="White">White</label>
@@ -76,6 +81,7 @@
       <div id="board"></div>
       <div class="info">
 	<div id="score">Score: 0</div>
+	<div id="level"></div>
 	<div id="remainingMoves"></div>
 
 	<div id="timerSection">
